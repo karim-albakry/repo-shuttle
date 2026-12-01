@@ -1,4 +1,4 @@
-# Repository Sync
+# RepoShuttle
 
 Copy a Git repository between GitHub and Bitbucket Cloud. The copy includes your code, commit history, branches, and tags. A private repository stays private, and a public repository stays public. The original stays where it is.
 
@@ -9,8 +9,8 @@ Issues, pull requests, team permissions, the default branch setting, and Git LFS
 Install [Git](https://git-scm.com/downloads) and the [LTS version of Node.js](https://nodejs.org/en/download). Open PowerShell on Windows or Terminal on macOS or Linux. Run these lines one at a time.
 
 ```sh
-git clone https://github.com/karim-albakry/repository-sync.git
-cd repository-sync
+git clone https://github.com/karim-albakry/repo-shuttle.git
+cd repo-shuttle
 npm install
 ```
 
