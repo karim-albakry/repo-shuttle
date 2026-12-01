@@ -1,12 +1,12 @@
 # RepoShuttle
 
-Copy a Git repository between GitHub and Bitbucket Cloud. The copy includes your code, commit history, branches, and tags. A private repository stays private, and a public repository stays public. The original stays where it is.
+Copy a repository from GitHub to Bitbucket Cloud or the other way around. RepoShuttle creates the new repository for you and brings over the code, its history, branches, and tags. A private repository stays private, and a public one stays public. The original stays where it is.
 
-Issues, pull requests, team permissions, the default branch setting, and Git LFS files need to be set up or moved separately.
+Start with one small repository so you can check the copy before moving more. If RepoShuttle is installed and you've entered your tokens in this terminal, jump to [Copy one repository](#3-copy-one-repository).
 
-## 1. Install the tool
+## 1. Install RepoShuttle
 
-Install [Git](https://git-scm.com/downloads) and the [LTS version of Node.js](https://nodejs.org/en/download). Open PowerShell on Windows or Terminal on macOS or Linux. Run these lines one at a time.
+Install [Git](https://git-scm.com/downloads/) and the [LTS version of Node.js](https://nodejs.org/en/download). Open **PowerShell** on Windows or **Terminal** on macOS or Linux. Copy and run these lines one at a time.
 
 ```sh
 git clone https://github.com/karim-albakry/repo-shuttle.git
@@ -14,16 +14,16 @@ cd repo-shuttle
 npm install
 ```
 
-If PowerShell blocks `npm`, use `npm.cmd` in its place in the commands on this page.
+If PowerShell says it can't run `npm`, use `npm.cmd` wherever this guide says `npm`.
 
-## 2. Connect your accounts
+## 2. Sign in with access tokens
 
-Create one access token for each service. Treat tokens like passwords and choose an expiration date that gives you time to copy your repositories. Your accounts need permission to read the original and create a repository on the receiving side.
+You'll need one token from each service. A token works like a password for the tool. Choose an expiration date that gives you time to finish, and keep both tokens private.
 
-- **GitHub** — Create a **personal access token (classic)**. Select `public_repo` for a public repository or `repo` for a private one. If you're copying to GitHub and the original contains GitHub Actions workflows, also select `workflow`. [GitHub token setup](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-personal-access-token-classic)
-- **Bitbucket** — Create an API token with scopes and choose **Bitbucket** as the app. Under **Repositories**, select **Read**. If you're copying to Bitbucket, also select **Write** and **Admin** so the tool can create the repository and upload the code. [Bitbucket token setup](https://support.atlassian.com/bitbucket-cloud/docs/create-an-api-token)
+1. **GitHub.** Create a **personal access token (classic)**. Select `public_repo` for a public repository or `repo` for a private one. If you're copying to GitHub and the repository contains GitHub Actions workflows, also select `workflow`. [Create a GitHub token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-personal-access-token-classic)
+2. **Bitbucket.** Choose **Create API token with scopes**, then select **Bitbucket**. Under **Repositories**, select **Read**. If you're copying to Bitbucket, also select **Write** and **Admin** so RepoShuttle can create the new repository and upload your code. [Create a Bitbucket token](https://support.atlassian.com/bitbucket-cloud/docs/create-an-api-token)
 
-In the same terminal window, run the block for your system. Paste each token when prompted, then press Enter.
+Run the lines for your computer in the same terminal window you used to install RepoShuttle. Paste the matching token at each prompt and press Enter.
 
 **Windows (PowerShell)**
 
@@ -32,7 +32,7 @@ $env:GITHUB_TOKEN = Read-Host "Paste your GitHub token"
 $env:BITBUCKET_TOKEN = Read-Host "Paste your Bitbucket token"
 ```
 
-**macOS or Linux (Zsh or Bash)**
+**macOS or Linux (Bash or Zsh)**
 
 ```sh
 printf 'Paste your GitHub token and press Enter\n'
@@ -43,53 +43,72 @@ printf '\n'
 export GITHUB_TOKEN BITBUCKET_TOKEN
 ```
 
-## 3. Copy your first repository
+If you open a new terminal window, go back to the `repo-shuttle` folder and enter the tokens again.
 
-Pick one direction below. Replace the example names with your own before running the command. The tool creates the new repository for you, so leave that name available on the receiving side.
+## 3. Copy one repository
 
-| What you need | Example | Where to find it |
-| --- | --- | --- |
-| GitHub username | `alex-dev` | In your profile URL, such as `github.com/alex-dev`. |
-| Bitbucket username | `alex-bb` | In your Bitbucket personal settings under **Username**. |
-| Bitbucket workspace | `example-team` | The first part after `bitbucket.org/` in a repository link. |
-| Repository name | `notes-app` | The part after the account or workspace in the repository link. |
+Choose a direction below. Replace the values written in `CAPITAL_LETTERS` with your own details and keep the quotes. Leave the name free on the receiving side so RepoShuttle can create it.
 
-### Bitbucket to GitHub
+| Replace this | Where to find it |
+| --- | --- |
+| `GITHUB_USERNAME` | The name in your GitHub profile link, like `alex-dev` in `github.com/alex-dev`. |
+| `BITBUCKET_USERNAME` | The **Username** in your Bitbucket personal settings. |
+| `BITBUCKET_WORKSPACE` | The first part after `bitbucket.org/` in a repository link, like `my-team` in `bitbucket.org/my-team/notes-app`. |
+| `REPO_NAME` | The last part of the source repository link, like `notes-app` in `bitbucket.org/my-team/notes-app`. |
 
-This copies `notes-app` from the **Team Tools** project in the `example-team` workspace to `github.com/alex-dev/notes-app`. Use the project name shown at the top of the Bitbucket repository page. Keep the quotes around a name with spaces.
+### From Bitbucket to GitHub
 
-```sh
-npm start -- bitbucket-to-github --bitbucket-user alex-bb --github-user alex-dev --workspace example-team --project "Team Tools" --specific-repos notes-app
-```
-
-### GitHub to Bitbucket
-
-This copies `recipe-site` from `github.com/alex-dev/recipe-site` to the **Team Tools** project in the `example-team` workspace. Open that project in Bitbucket and look at its URL. The short code after `/projects/` is the project key. This example uses `TOOLS`.
+Replace `BITBUCKET_PROJECT_NAME` with the project name shown at the top of the Bitbucket repository page, for example `Team Tools`. The new repository will appear under your GitHub account.
 
 ```sh
-npm start -- github-to-bitbucket --bitbucket-user alex-bb --github-user alex-dev --workspace example-team --project-key TOOLS --specific-repos recipe-site
+npm start -- bitbucket-to-github --bitbucket-user "BITBUCKET_USERNAME" --github-user "GITHUB_USERNAME" --workspace "BITBUCKET_WORKSPACE" --project "BITBUCKET_PROJECT_NAME" --specific-repos "REPO_NAME"
 ```
 
-When you see `Migrated` in the terminal, open the new repository in GitHub or Bitbucket. Check that your code is there and that the repository is still public or private as expected.
+### From GitHub to Bitbucket
 
-## If something goes wrong
+Open the Bitbucket project you want to copy into. Replace `BITBUCKET_PROJECT_KEY` with the short code after `/projects/` in its link. For example, if the link ends in `/projects/TOOLS`, the key is `TOOLS`.
 
-- **Repository could not be found or accessed.** Check the name in the repository link, the Bitbucket workspace, and whether your token can read the repository.
-- **Destination already exists.** This tool creates a new repository. Pick a source repository whose name is available on the receiving side.
-- **A service refuses the request.** Check that the token is still valid and has the permissions described above. If you're copying a public repository to Bitbucket, choose a project that allows public repositories. [Bitbucket project privacy](https://support.atlassian.com/bitbucket-cloud/docs/create-a-project/#Private-and-public-projects)
+```sh
+npm start -- github-to-bitbucket --bitbucket-user "BITBUCKET_USERNAME" --github-user "GITHUB_USERNAME" --workspace "BITBUCKET_WORKSPACE" --project-key "BITBUCKET_PROJECT_KEY" --specific-repos "REPO_NAME"
+```
 
-## Copy more repositories
+## 4. Check the copy
 
-Add more names after `--specific-repos`, separated by spaces, to copy them in one run. If you leave out this option, the tool selects all accessible repositories under the chosen GitHub owner or in the chosen Bitbucket project.
+For a private repository named `notes-app`, a successful copy ends with a message like this.
 
-- `--exclude old-app sample-app` skips those repositories.
-- `--organization my-team` uses a GitHub organization as the source or destination instead of your personal account. Keep `--github-user` in the command.
-- `npm start -- bitbucket-to-github --help` or `npm start -- github-to-bitbucket --help` lists the options, including their short forms.
+```text
+[INFO] Migrated notes-app with private visibility.
+```
 
-## Running tests
+Open the new repository in your browser. Check that you can see the code and that the **Public** or **Private** label matches the original. If the homepage shows a different branch, you can choose the default branch in the new repository's settings.
 
-Run `npm test` to check both directions with temporary Git repositories and simulated GitHub and Bitbucket APIs.
+Issues, pull requests, and who has access need to be set up or moved separately. The same applies to large files managed with Git LFS.
 
-## License
+## If you get stuck
 
-[MIT](LICENSE)
+| What you see | What to check |
+| --- | --- |
+| **Repositories could not be found or accessed** | Check the source repository name in its link and confirm your account and token can see it. For Bitbucket, also check the workspace and project name. |
+| **Destination already exists** | Try a repository whose name is still free on the receiving side. RepoShuttle leaves an existing repository alone. |
+| **HTTP 401 or 403** | Check that the token is still valid and that your account can read the original or create the copy, depending on which service reported the error. |
+| **Bitbucket refuses to create a public repository** | Choose a Bitbucket project that allows public repositories. [How Bitbucket project privacy works](https://support.atlassian.com/bitbucket-cloud/docs/create-a-project/#Private-and-public-projects) |
+
+## More options
+
+<details>
+<summary>Copy several repositories or use a GitHub organization</summary>
+
+- **Pick several repositories.** Put their names after `--specific-repos`, separated by spaces. For example, use `--specific-repos notes-app recipe-site`.
+- **Copy all repositories in the selected account or project.** Leave out `--specific-repos`. The tool will select every repository it can read under the chosen GitHub owner or in the chosen Bitbucket project.
+- **Skip specific repositories.** Add `--exclude` followed by the names to skip, such as `--exclude old-app demo-app`.
+- **Use a GitHub organization.** Add `--organization` followed by its name, such as `--organization my-team`. Keep your own username in `--github-user`.
+
+Run `npm start -- bitbucket-to-github --help` or `npm start -- github-to-bitbucket --help` to see all the options.
+
+</details>
+
+## Run the tests
+
+If you're working on RepoShuttle, run `npm test` from the project folder. The tests use temporary repositories and simulated GitHub and Bitbucket responses.
+
+RepoShuttle is available under the [MIT license](LICENSE).
