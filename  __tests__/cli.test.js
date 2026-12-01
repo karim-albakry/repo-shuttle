@@ -5,7 +5,10 @@ const {
   migrate: migrateGithubToBitbucket,
 } = require("../src/commands/migrateGithubToBitbucket");
 const { program } = require("../src/cli");
+const { resolveTokens } = require("../src/utils/tokens");
 const { spawnSync } = require("node:child_process");
+const { once } = require("node:events");
+const { PassThrough } = require("node:stream");
 
 jest.mock("../src/commands/migrateBitbucketToGithub");
 jest.mock("../src/commands/migrateGithubToBitbucket");
@@ -177,4 +180,70 @@ test("accepts tokens from the environment and returns a failure status for inval
   expect(child.status).toBe(1);
   expect(child.stderr).toMatch(/Invalid or missing migration option: workspace/);
   expect(child.stderr).not.toContain("fixture-secret");
+});
+
+test("explains how to supply a missing token without an interactive terminal", () => {
+  const env = { ...process.env, BITBUCKET_TOKEN: "bitbucket-fixture-secret" };
+  delete env.GITHUB_TOKEN;
+  const child = spawnSync(process.execPath, [
+    "src/parse.js", "github-to-bitbucket", "-b", "bitbucket-user", "-g", "github-user",
+    "-w", "workspace", "-pk", "TEST",
+  ], { env, encoding: "utf8", timeout: 5000 });
+
+  expect(child.status).toBe(1);
+  expect(child.stderr).toMatch(/Set GITHUB_TOKEN, or run RepoShuttle in a terminal/);
+  expect(child.stderr).not.toContain("BITBUCKET_TOKEN");
+});
+
+function mockTerminal() {
+  const input = new PassThrough();
+  input.isTTY = true;
+  input.setRawMode = jest.fn();
+  const output = new PassThrough();
+  output.isTTY = true;
+  const messages = [];
+  output.on("data", (chunk) => messages.push(chunk.toString()));
+  return { input, output, messages };
+}
+
+test("asks for both missing tokens without echoing them", async () => {
+  const { input, output, messages } = mockTerminal();
+  const pending = resolveTokens({}, input, output);
+  expect(messages.join("")).toContain("Paste your GitHub token");
+
+  const nextPrompt = once(output, "data");
+  input.write("github-fixture-secret\r");
+  await nextPrompt;
+  expect(messages.join("")).toContain("Paste your Bitbucket token");
+  input.write("bitbucket-fixture-secret\r");
+
+  await expect(pending).resolves.toEqual({
+    githubToken: "github-fixture-secret",
+    bitbucketToken: "bitbucket-fixture-secret",
+  });
+  expect(messages.join("")).not.toContain("fixture-secret");
+  expect(input.setRawMode.mock.calls).toEqual([[true], [false]]);
+});
+
+test("asks only for the missing token and retries blank input", async () => {
+  const { input, output, messages } = mockTerminal();
+  const pending = resolveTokens({ githubToken: "github-fixture-secret" }, input, output);
+  const retryPrompt = once(output, "data");
+  input.write(" \r");
+  await retryPrompt;
+  expect(messages.join("").match(/Paste your Bitbucket token/g)).toHaveLength(2);
+  expect(messages.join("")).not.toContain("Paste your GitHub token");
+  input.write(" bitbucket-fixture-secret \r");
+  await expect(pending).resolves.toEqual({
+    githubToken: "github-fixture-secret",
+    bitbucketToken: "bitbucket-fixture-secret",
+  });
+});
+
+test.each(["\u0003", "\u0004"])("cancels token entry and restores the terminal on %p", async (key) => {
+  const { input, output } = mockTerminal();
+  const pending = resolveTokens({}, input, output);
+  input.write(key);
+  await expect(pending).rejects.toThrow("Token entry canceled.");
+  expect(input.setRawMode.mock.calls).toEqual([[true], [false]]);
 });

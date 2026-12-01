@@ -1,4 +1,5 @@
 const { Command, Option } = require("commander");
+const { resolveTokens } = require("./utils/tokens");
 const {
   migrate: migrateBitbucketToGithub,
 } = require("./commands/migrateBitbucketToGithub");
@@ -9,15 +10,13 @@ const {
 const program = new Command();
 
 function bitbucketTokenOption() {
-  return new Option("-bt, --bitbucket-token <token>", "Bitbucket API token")
-    .env("BITBUCKET_TOKEN")
-    .makeOptionMandatory();
+  return new Option("-bt, --bitbucket-token <token>", "Bitbucket API token (prompts if missing)")
+    .env("BITBUCKET_TOKEN");
 }
 
 function githubTokenOption() {
-  return new Option("-gt, --github-token <token>", "GitHub token")
-    .env("GITHUB_TOKEN")
-    .makeOptionMandatory();
+  return new Option("-gt, --github-token <token>", "GitHub token (prompts if missing)")
+    .env("GITHUB_TOKEN");
 }
 
 program
@@ -36,7 +35,7 @@ program
     "List of specific repository names to fetch"
   )
   .action(async (options) => {
-    await migrateBitbucketToGithub(options);
+    await migrateBitbucketToGithub(await resolveTokens(options));
   });
 
 program
@@ -55,7 +54,7 @@ program
     "List of specific repository names to fetch"
   )
   .action(async (options) => {
-    await migrateGithubToBitbucket(options);
+    await migrateGithubToBitbucket(await resolveTokens(options));
   });
 
 module.exports = { program };
