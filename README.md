@@ -70,23 +70,25 @@ npm test
 
 Tests exercise both directions with temporary Git repositories and simulated provider APIs. They check public and private visibility, branch and tag IDs, and failed or unsafe migrations.
 
-## Example
+## Examples
 
-To migrate repositories from a [Bitbucket project](https://bitbucket.org/) to a [GitHub user account](https://github.com/), run:
+Set `GITHUB_TOKEN` and `BITBUCKET_TOKEN` before running either example. Replace the example account, workspace, project, and repository names with your own. `--specific-repos` selects which repositories to migrate.
 
-```
-npm start -- bitbucket-to-github -b btuser -g ghuser -w woks -p node_apps -s simple_go simple_node
-```
+### Bitbucket to GitHub
 
-This command will migrate the repositories `simple_go` and `simple_node` from the Bitbucket project `node_apps` in the workspace `woks` to the GitHub user account `ghuser`.
+Copy `billing-api` and `billing-worker` from the **Platform Tools** project in the `example-workspace` Bitbucket workspace to the `example-dev` GitHub account. This command takes the Bitbucket **project name** in `--project`.
 
-To migrate repositories from a [GitHub user account](https://github.com/) or organization to a [Bitbucket project](https://bitbucket.org/), run:
-
-```
-npm start -- github-to-bitbucket -b btuser -g ghuser -w woks -pk prjkey -s react_app express_app
+```sh
+npm start -- bitbucket-to-github --bitbucket-user example-bb-user --github-user example-dev --workspace example-workspace --project "Platform Tools" --specific-repos billing-api billing-worker
 ```
 
-This command will migrate the repositories `react_app` and `express_app` from the GitHub user account `ghuser` to the Bitbucket project with the key `prjkey` in the workspace `woks`.
+### GitHub to Bitbucket
+
+Copy `docs-site` and `status-page` from the `example-dev` GitHub account to the **Platform Tools** project in the `example-workspace` Bitbucket workspace. This command takes the Bitbucket **project key** (`PLAT` in this example) in `--project-key`.
+
+```sh
+npm start -- github-to-bitbucket --bitbucket-user example-bb-user --github-user example-dev --workspace example-workspace --project-key PLAT --specific-repos docs-site status-page
+```
 
 ## License
 
