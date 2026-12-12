@@ -7,13 +7,19 @@ const tokenOptions = [
   { key: "bitbucketToken", service: "Bitbucket", env: "BITBUCKET_TOKEN" },
 ];
 
-async function resolveTokens(options, input = process.stdin, output = process.stderr) {
+async function resolveTokens(
+  options,
+  input = process.stdin,
+  output = process.stderr
+) {
   const missing = tokenOptions.filter(({ key }) => !options[key]);
   if (!missing.length) return options;
 
   if (!input.isTTY || !output.isTTY) {
     const variables = missing.map(({ env }) => env).join(" and ");
-    throw new Error(`Set ${variables}, or run RepoShuttle in a terminal to enter the missing tokens.`);
+    throw new Error(
+      `Set ${variables}, or run RepoShuttle in a terminal to enter the missing tokens.`
+    );
   }
 
   const wasRaw = Boolean(input.isRaw);
@@ -22,7 +28,11 @@ async function resolveTokens(options, input = process.stdin, output = process.st
   // Keep readline's input and output separate from the console so it cannot
   // echo tokens or reset the console mode while handling a keypress.
   const hiddenInput = new PassThrough();
-  const terminal = createInterface({ input: hiddenInput, terminal: true, historySize: 0 });
+  const terminal = createInterface({
+    input: hiddenInput,
+    terminal: true,
+    historySize: 0,
+  });
   const cancellation = new AbortController();
   const cancel = () => cancellation.abort();
   terminal.once("SIGINT", cancel);
@@ -32,14 +42,25 @@ async function resolveTokens(options, input = process.stdin, output = process.st
 
   const resolved = { ...options };
   try {
-    for (const { key, service } of missing) {
-      do {
-        output.write(`Paste your ${service} token (hidden) and press Enter: `);
-        const answer = await terminal.question("", { signal: cancellation.signal });
-        output.write("\n");
-        resolved[key] = answer.trim();
-      } while (!resolved[key]);
-    }
+    const readToken = async (service) => {
+      output.write(`Paste your ${service} token (hidden) and press Enter: `);
+      const answer = await terminal.question("", {
+        signal: cancellation.signal,
+      });
+      output.write("\n");
+      const token = answer.trim();
+      if (token) return token;
+      return readToken(service);
+    };
+
+    const promptMissing = async (index) => {
+      if (index >= missing.length) return;
+      const { key, service } = missing[index];
+      resolved[key] = await readToken(service);
+      await promptMissing(index + 1);
+    };
+
+    await promptMissing(0);
     return resolved;
   } catch (error) {
     if (!cancellation.signal.aborted) throw error;

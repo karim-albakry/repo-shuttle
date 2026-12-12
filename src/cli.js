@@ -10,13 +10,17 @@ const {
 const program = new Command();
 
 function bitbucketTokenOption() {
-  return new Option("-bt, --bitbucket-token <token>", "Bitbucket API token (prompts if missing)")
-    .env("BITBUCKET_TOKEN");
+  return new Option(
+    "-bt, --bitbucket-token <token>",
+    "Bitbucket API token (prompts if missing)"
+  ).env("BITBUCKET_TOKEN");
 }
 
 function githubTokenOption() {
-  return new Option("-gt, --github-token <token>", "GitHub token (prompts if missing)")
-    .env("GITHUB_TOKEN");
+  return new Option(
+    "-gt, --github-token <token>",
+    "GitHub token (prompts if missing)"
+  ).env("GITHUB_TOKEN");
 }
 
 program
@@ -53,6 +57,7 @@ program
     "-s, --specific-repos <names...>",
     "List of specific repository names to fetch"
   )
+  .option("--dry-run")
   .action(async (options) => {
     await migrateGithubToBitbucket(await resolveTokens(options));
   });
