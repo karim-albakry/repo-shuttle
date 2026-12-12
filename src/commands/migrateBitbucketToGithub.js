@@ -9,8 +9,15 @@ function validateOptions(options) {
 
 async function migrate(options) {
   const {
-    bitbucketUser, bitbucketToken, githubUser, githubToken, organization, workspace,
-    project, exclude, specificRepos,
+    bitbucketUser,
+    bitbucketToken,
+    githubUser,
+    githubToken,
+    organization,
+    workspace,
+    project,
+    exclude,
+    specificRepos,
   } = validateOptions(options);
   const githubOwner = organization || githubUser;
   const source = bitbucketClient(bitbucketToken, workspace);
@@ -20,8 +27,16 @@ async function migrate(options) {
     specificRepos,
     source,
     destination,
-    sourceRemote: (name) => gitRemote("bitbucket.org", workspace, name, bitbucketUser, bitbucketToken),
-    destinationRemote: (name) => gitRemote("github.com", githubOwner, name, "x-access-token", githubToken),
+    sourceRemote: (name) =>
+      gitRemote(
+        "bitbucket.org",
+        workspace,
+        name,
+        bitbucketUser,
+        bitbucketToken
+      ),
+    destinationRemote: (name) =>
+      gitRemote("github.com", githubOwner, name, "x-access-token", githubToken),
   });
 }
 

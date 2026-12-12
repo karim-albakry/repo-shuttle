@@ -9,12 +9,24 @@ function validateOptions(options) {
 
 async function migrate(options) {
   const {
-    bitbucketUser, bitbucketToken, githubUser, githubToken, organization, workspace,
-    projectKey, exclude, specificRepos,
+    bitbucketUser,
+    bitbucketToken,
+    githubUser,
+    githubToken,
+    organization,
+    workspace,
+    projectKey,
+    exclude,
+    specificRepos,
+    dryRun = false,
   } = validateOptions(options);
   const githubOwner = organization || githubUser;
   const source = githubClient(githubToken, githubUser, organization);
   const destination = bitbucketClient(bitbucketToken, workspace);
+  if (dryRun) {
+    console.log("dry run.......");
+    return;
+  }
   await migrateRepositories(await source.listRepositories(), {
     exclude,
     specificRepos,
@@ -22,8 +34,16 @@ async function migrate(options) {
     destination,
     projectKey,
     targetName: toValidSlug,
-    sourceRemote: (name) => gitRemote("github.com", githubOwner, name, "x-access-token", githubToken),
-    destinationRemote: (name) => gitRemote("bitbucket.org", workspace, name, bitbucketUser, bitbucketToken),
+    sourceRemote: (name) =>
+      gitRemote("github.com", githubOwner, name, "x-access-token", githubToken),
+    destinationRemote: (name) =>
+      gitRemote(
+        "bitbucket.org",
+        workspace,
+        name,
+        bitbucketUser,
+        bitbucketToken
+      ),
   });
 }
 
